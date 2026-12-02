@@ -55,5 +55,6 @@ h1 {
     <p><a href="https://substack.com/@paarshavshah" target="_blank" rel="noopener">Substack</a></p>
     <p><a href="https://www.linkedin.com/in/paarshav-shah" target="_blank" rel="noopener">LinkedIn</a></p>
     <p><a href="/reading-room/" target="_blank" rel="noopener">The Reading Room</a></p>
+    <p><a href="/email-pad/" target="_blank" rel="noopener">Email pad</a></p>
   </div>
 </div>

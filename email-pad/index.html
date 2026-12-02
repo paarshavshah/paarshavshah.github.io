@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A simple email pad that copies in Courier New, 12 pt.">
+  <meta name="color-scheme" content="light">
+  <title>Email pad</title>
+  <style>
+    :root { color-scheme: light; font-family: "Courier New", Courier, monospace; color: #111; background: #fff; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    main { width: min(100% - 64px, 960px); margin: 48px auto 32px; }
+    header { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding-bottom: 22px; border-bottom: 1px solid #111; }
+    h1 { margin: 0; font-size: 18pt; font-weight: 700; line-height: 1.2; }
+    .meta, .note, .status, button { font-family: inherit; font-size: 10pt; line-height: 1.5; }
+    .meta { margin: 0; }
+    .draft-label { display: block; margin: 28px 0 14px; font-size: 10pt; }
+    textarea { display: block; width: 100%; min-height: 390px; height: min(62vh, 700px); resize: vertical; border: 1px solid #a3a3a3; border-radius: 0; padding: 24px; color: #111; background: #fff; font-family: "Courier New", Courier, monospace; font-size: 12pt; font-weight: 400; font-style: normal; line-height: 1.6; tab-size: 4; }
+    textarea::placeholder { color: #777; opacity: 1; }
+    textarea:focus-visible, button:focus-visible { outline: 2px solid #111; outline-offset: 4px; }
+    .controls { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-top: 20px; }
+    .secondary { display: flex; gap: 20px; align-items: center; }
+    button { cursor: pointer; border-radius: 0; }
+    #copy { background: #111; color: #fff; border: 1px solid #111; padding: 11px 24px; font-weight: 700; min-height: 44px; }
+    #copy:hover:not(:disabled) { background: #333; }
+    #copy:disabled { cursor: default; background: #dedede; border-color: #dedede; color: #777; }
+    .text-button { border: 0; padding: 8px 0; min-height: 44px; background: transparent; color: #111; text-decoration: underline; text-underline-offset: 3px; }
+    .text-button:disabled { cursor: default; color: #999; text-decoration: none; }
+    [hidden] { display: none !important; }
+    .status { min-height: 20px; margin: 16px 0 0; }
+    footer { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px 24px; margin-top: 24px; padding-top: 16px; border-top: 1px solid #ddd; }
+    .note { margin: 0; color: #555; }
+    @media (max-width: 600px) {
+      main { width: calc(100% - 32px); margin-top: 28px; }
+      header { flex-direction: column; gap: 8px; padding-bottom: 18px; }
+      textarea { padding: 16px; height: 52vh; min-height: 320px; }
+      .controls { gap: 12px; }
+      .secondary { gap: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Email pad</h1>
+      <p class="meta">Courier New / 12 pt</p>
+    </header>
+    <label class="draft-label" for="email">Email draft</label>
+    <textarea id="email" placeholder="Type or paste your email here." spellcheck="true" aria-describedby="paste-note save-status"></textarea>
+    <div class="controls">
+      <div class="secondary">
+        <button type="button" id="clear" class="text-button" disabled>Clear</button>
+        <button type="button" id="undo" class="text-button" hidden>Undo clear</button>
+      </div>
+      <button type="button" id="copy" disabled>Copy email</button>
+    </div>
+    <p id="copy-status" class="status" role="status" aria-live="polite"></p>
+    <footer>
+      <p id="paste-note" class="note">Paste normally (Ctrl+V / Cmd+V) into a rich-text email.</p>
+      <p id="save-status" class="note">Draft stays in this browser.</p>
+    </footer>
+  </main>
+  <script>
+    "use strict";
+
+    function emailPadEscapeHtml(text) {
+      return text.replace(/[&<>"']/g, character => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      })[character]);
+    }
+
+    function emailPadClipboardPayload(text) {
+      const plain = text.replace(/\r\n?/g, "\n");
+      const style = "font-family: 'Courier New', Courier, monospace; font-size: 12pt; font-weight: 400; font-style: normal; color: #000000; line-height: normal; white-space: pre-wrap; margin: 0;";
+      return {
+        plain,
+        html: '<div style="' + style + '"><span style="' + style + '">' + emailPadEscapeHtml(plain).replace(/\n/g, "<br>") + "</span></div>"
+      };
+    }
+
+    (() => {
+      const editor = document.getElementById("email");
+      const copyButton = document.getElementById("copy");
+      const clearButton = document.getElementById("clear");
+      const undoButton = document.getElementById("undo");
+      const copyStatus = document.getElementById("copy-status");
+      const saveStatus = document.getElementById("save-status");
+      const storageKey = "paarshav.email-pad.draft.v1";
+      const modifier = /Mac|iPhone|iPad/.test(navigator.platform) ? "Cmd" : "Ctrl";
+      let clearedDraft = null;
+      let copying = false;
+
+      function updateButtons() {
+        const empty = editor.value.length === 0;
+        copyButton.disabled = empty || copying;
+        clearButton.disabled = empty;
+      }
+
+      function saveDraft() {
+        try {
+          if (editor.value.length) {
+            localStorage.setItem(storageKey, editor.value);
+            saveStatus.textContent = "Saved in this browser.";
+          } else {
+            localStorage.removeItem(storageKey);
+            saveStatus.textContent = "Draft stays in this browser.";
+          }
+        } catch (error) {
+          saveStatus.textContent = "Not saved. Keep this tab open.";
+        }
+        updateButtons();
+      }
+
+      function showCopied(selection = false) {
+        copyStatus.textContent = (selection ? "Selection copied" : "Email copied") + " in Courier New, 12 pt.";
+      }
+
+      function offerManualCopy() {
+        editor.focus();
+        editor.select();
+        copyStatus.textContent = "Press " + modifier + "+C to copy the selected email in Courier New, 12 pt.";
+      }
+
+      async function copyEmail() {
+        if (!editor.value.length || copying) return;
+        const payload = emailPadClipboardPayload(editor.value);
+        if (!navigator.clipboard || !navigator.clipboard.write || typeof ClipboardItem === "undefined") {
+          offerManualCopy();
+          return;
+        }
+        copying = true;
+        updateButtons();
+        try {
+          await navigator.clipboard.write([
+            new ClipboardItem({
+              "text/html": new Blob([payload.html], { type: "text/html" }),
+              "text/plain": new Blob([payload.plain], { type: "text/plain" })
+            })
+          ]);
+          showCopied();
+        } catch (error) {
+          offerManualCopy();
+        } finally {
+          copying = false;
+          updateButtons();
+        }
+      }
+
+      editor.addEventListener("copy", event => {
+        const start = editor.selectionStart;
+        const end = editor.selectionEnd;
+        if (start === end) return;
+        if (!event.clipboardData) {
+          copyStatus.textContent = "Formatted copy is unavailable in this browser.";
+          return;
+        }
+        const payload = emailPadClipboardPayload(editor.value.slice(start, end));
+        try {
+          event.clipboardData.setData("text/html", payload.html);
+          event.clipboardData.setData("text/plain", payload.plain);
+          event.preventDefault();
+          showCopied(start !== 0 || end !== editor.value.length);
+        } catch (error) {
+          event.preventDefault();
+          copyStatus.textContent = "Could not copy formatting. Try the Copy email button.";
+        }
+      });
+
+      editor.addEventListener("input", () => {
+        clearedDraft = null;
+        undoButton.hidden = true;
+        copyStatus.textContent = "";
+        saveDraft();
+      });
+
+      editor.addEventListener("keydown", event => {
+        if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+          event.preventDefault();
+          copyEmail();
+        }
+      });
+
+      copyButton.addEventListener("click", copyEmail);
+
+      clearButton.addEventListener("click", () => {
+        clearedDraft = editor.value;
+        editor.value = "";
+        undoButton.hidden = false;
+        copyStatus.textContent = "Draft cleared.";
+        saveDraft();
+        editor.focus();
+      });
+
+      undoButton.addEventListener("click", () => {
+        if (clearedDraft === null) return;
+        editor.value = clearedDraft;
+        clearedDraft = null;
+        undoButton.hidden = true;
+        copyStatus.textContent = "Draft restored.";
+        saveDraft();
+        editor.focus();
+      });
+
+      try {
+        const previousDraft = localStorage.getItem(storageKey);
+        if (previousDraft !== null) {
+          editor.value = previousDraft;
+          saveStatus.textContent = "Saved in this browser.";
+        }
+      } catch (error) {
+        saveStatus.textContent = "Not saved. Keep this tab open.";
+      }
+
+      updateButtons();
+    })();
+  </script>
+</body>
+</html>
