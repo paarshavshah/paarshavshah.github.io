@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="From the desk of Paarshav Shah.">
+  <meta name="color-scheme" content="light">
+  <title>From the desk of Paarshav Shah</title>
+  <style>
+    :root { color-scheme: light; font-family: "Courier New", Courier, monospace; color: #111; background: #fff; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    main { width: min(100% - 64px, 960px); margin: 48px auto 32px; }
+    header { padding-bottom: 22px; border-bottom: 1px solid #111; }
+    h1 { margin: 0; font-size: 18pt; font-weight: 700; line-height: 1.2; }
+    .paper { margin-top: 28px; min-height: min(62vh, 700px); padding: 24px; border: 1px solid #a3a3a3; display: flex; flex-direction: column; }
+    .paper:focus-within { outline: 2px solid #111; outline-offset: 4px; }
+    #email { min-height: 230px; flex: 1; font-family: "Courier New", Courier, monospace; font-size: 12pt; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; outline: none; }
+    #email p, #email div { margin: 0; }
+    #email a, #signature a { color: #111; }
+    #signature { margin-top: 2em; overflow-wrap: anywhere; }
+    button:focus-visible, input:focus-visible { outline: 2px solid #111; outline-offset: 4px; }
+    footer { display: grid; grid-template-columns: 40px minmax(0, 1fr) 40px; align-items: center; gap: 8px; margin-top: 16px; }
+    button { appearance: none; cursor: pointer; border: 0; border-radius: 0; padding: 0; background: transparent; color: #111; font-family: inherit; }
+    button:hover:not(:disabled) { color: #777; }
+    button:disabled { cursor: default; color: #aaa; }
+    .icon-button { display: flex; align-items: center; justify-content: center; width: 40px; height: 44px; }
+    .icon-button svg { display: block; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+    .tools { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 20px; }
+    .sizes, .formats { display: flex; justify-content: center; align-items: center; gap: 4px; }
+    .size-button, .format-button { width: 32px; height: 44px; font-size: 14pt; font-weight: 400; line-height: 1; }
+    .size-button[aria-pressed="true"], .format-button[aria-pressed="true"] { font-weight: 700; }
+    #italic { font-style: italic; }
+    #underline { text-decoration: underline; text-underline-offset: 3px; }
+    #link { width: 32px; }
+    #link[aria-pressed="true"] svg { stroke-width: 2.4; }
+    .copy-error, .link-error { margin: 12px 0 0; font-size: 10pt; line-height: 1.5; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+    [hidden] { display: none !important; }
+    dialog { width: min(420px, calc(100% - 32px)); padding: 24px; border: 1px solid #111; color: #111; background: #fff; font-family: inherit; }
+    dialog::backdrop { background: rgb(0 0 0 / 12%); }
+    dialog label { display: block; margin-bottom: 14px; font-size: 14pt; font-weight: 700; }
+    dialog input { width: 100%; border: 1px solid #999; border-radius: 0; padding: 10px; font: 12pt "Courier New", Courier, monospace; }
+    .link-actions { display: flex; gap: 20px; align-items: center; justify-content: flex-end; margin-top: 18px; }
+    .link-actions button { min-height: 40px; font-size: 10pt; }
+    #apply-link { font-weight: 700; }
+    @media (max-width: 600px) {
+      main { width: calc(100% - 32px); margin-top: 28px; }
+      header { padding-bottom: 18px; }
+      .paper { padding: 16px; }
+      #email { min-height: 200px; }
+      .tools { column-gap: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header><h1>From the desk of Paarshav Shah</h1></header>
+    <div class="paper" id="message">
+      <div id="email" contenteditable="true" role="textbox" aria-label="Email draft" aria-multiline="true" spellcheck="true"></div>
+      <div id="signature" aria-label="Email signature"></div>
+    </div>
+    <footer>
+      <div class="secondary">
+        <button type="button" id="clear" class="icon-button" title="Clear draft" aria-label="Clear draft" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M5 6l1 14a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1l1-14M10 10v7M14 10v7"/></svg></button>
+        <button type="button" id="undo" class="icon-button" title="Undo clear" aria-label="Undo clear" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 4 9l5 5M4 9h9a6 6 0 0 1 0 12h-2"/></svg></button>
+      </div>
+      <div class="tools" role="toolbar" aria-label="Email formatting">
+        <div class="sizes" role="group" aria-label="Font size">
+          <button type="button" class="size-button" data-size="7" aria-label="Extra small, 7 point" title="7 pt" aria-pressed="false">xS</button>
+          <button type="button" class="size-button" data-size="10" aria-label="Small, 10 point" title="10 pt" aria-pressed="false">S</button>
+          <button type="button" class="size-button" data-size="12" aria-label="Medium, 12 point" title="12 pt" aria-pressed="true">M</button>
+          <button type="button" class="size-button" data-size="15" aria-label="Large, 15 point" title="15 pt" aria-pressed="false">L</button>
+          <button type="button" class="size-button" data-size="18" aria-label="Extra large, 18 point" title="18 pt" aria-pressed="false">xL</button>
+        </div>
+        <div class="formats" role="group" aria-label="Text style">
+          <button type="button" id="bold" class="format-button" data-command="bold" title="Bold" aria-label="Bold" aria-pressed="false">B</button>
+          <button type="button" id="italic" class="format-button" data-command="italic" title="Italic" aria-label="Italic" aria-pressed="false">I</button>
+          <button type="button" id="underline" class="format-button" data-command="underline" title="Underline" aria-label="Underline" aria-pressed="false">U</button>
+          <button type="button" id="link" class="icon-button" title="Insert or edit link" aria-label="Insert or edit link" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 .2l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7-.2l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg></button>
+        </div>
+      </div>
+      <button type="button" id="copy" class="icon-button" title="Copy email and signature" aria-label="Copy email and signature">
+        <svg id="copy-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="3" width="8" height="4" rx="1"/><path d="M8 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/></svg>
+        <svg id="copied-icon" viewBox="0 0 24 24" aria-hidden="true" hidden><rect x="8" y="3" width="8" height="4" rx="1"/><path d="M8 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M8 14l3 3 5-6"/></svg>
+      </button>
+    </footer>
+    <p id="copy-status" class="sr-only" role="status" aria-live="polite"></p>
+    <p id="copy-error" class="copy-error" role="alert" hidden></p>
+  </main>
+  <dialog id="link-dialog" aria-label="Edit hyperlink">
+    <form id="link-form">
+      <label for="link-url">Link</label>
+      <input id="link-url" type="text" inputmode="url" placeholder="https://" autocomplete="off" spellcheck="false" required>
+      <p id="link-error" class="link-error" role="alert" hidden></p>
+      <div class="link-actions">
+        <button type="button" id="remove-link" hidden>Remove link</button>
+        <button type="button" id="cancel-link">Cancel</button>
+        <button type="submit" id="apply-link">Apply</button>
+      </div>
+    </form>
+  </dialog>
+  <script>
+    "use strict";
+    const EMAIL_SIZES = [7, 10, 12, 15, 18];
+    const SIGNATURE_TEXT = "studio PAARSHAV SHAH\nwww.paarshavshah.com\n\nresearch • experiment • design • fabricate\nNew York City\n\n\n* Confidentiality Notice: This email and any attachments may contain confidential or privileged information intended solely for the recipient.";
+    const SIGNATURE_URL = "http://www.paarshavshah.com/";
+    const BLOCKS = new Set(["DIV", "P", "LI", "UL", "OL", "BLOCKQUOTE", "PRE", "H1", "H2", "H3", "H4", "H5", "H6", "TR"]);
+    const DROP_TAGS = new Set(["SCRIPT", "STYLE", "SVG", "MATH", "IFRAME", "OBJECT", "EMBED", "TEMPLATE", "META", "LINK", "HEAD", "NOSCRIPT", "IMG", "VIDEO", "AUDIO", "INPUT", "BUTTON", "TEXTAREA"]);
+    function escapeHtml(text) { return String(text).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]); }
+    function safeLink(value, allowBare = false) {
+      let url = String(value || "").trim();
+      if (!url || /[\u0000-\u0020\u007f]/.test(url)) return "";
+      if (allowBare && !/^[a-z][a-z\d+.-]*:/i.test(url)) url = "https://" + url;
+      try { const parsed = new URL(url); return ["http:", "https:", "mailto:"].includes(parsed.protocol) ? parsed.href : ""; } catch { return ""; }
+    }
+    function defaultStyle(size = 12) { return {size:EMAIL_SIZES.includes(size) ? size : 12,bold:false,italic:false,underline:false,href:""}; }
+    function styledNode(node, base) {
+      const out = {...base};
+      if (node.nodeType !== 1) return out;
+      const tag = node.tagName;
+      if (tag === "B" || tag === "STRONG") out.bold = true;
+      if (tag === "I" || tag === "EM") out.italic = true;
+      if (tag === "U") out.underline = true;
+      if (tag === "A") { out.href = safeLink(node.getAttribute("href")); if (out.href) out.underline = true; }
+      const css = node.style;
+      if (css.fontWeight) out.bold = css.fontWeight === "bold" || Number(css.fontWeight) >= 600;
+      if (css.fontStyle) out.italic = /italic|oblique/.test(css.fontStyle);
+      if (css.textDecoration || css.textDecorationLine) out.underline = /underline/.test(css.textDecoration + " " + css.textDecorationLine);
+      if (css.fontSize) {
+        const value = parseFloat(css.fontSize) * (css.fontSize.endsWith("px") ? 0.75 : 1);
+        const exact = EMAIL_SIZES.find(size => Math.abs(size - value) < 0.05);
+        if (exact !== undefined && /(?:px|pt)$/.test(css.fontSize)) out.size = exact;
+      }
+      return out;
+    }
+    function collectRuns(root, base = defaultStyle()) {
+      function emptyLine(node) {
+        let breaks=0, content=false;
+        function inspect(parent) {
+          for(const child of parent.childNodes) {
+            if(child.nodeType===3 && child.nodeValue.length) content=true;
+            else if(child.nodeType===1) {
+              if(child.tagName==="BR") breaks++;
+              else if(["SPAN","B","STRONG","I","EM","U","A","FONT"].includes(child.tagName)) inspect(child);
+              else content=true;
+            }
+          }
+        }
+        inspect(node);return breaks===1 && !content;
+      }
+      function children(parent, inherited) {
+        let runs = [], previous = null;
+        const nodes = Array.from(parent.childNodes).filter(node => node.nodeType !== 8 && !(node.nodeType === 1 && DROP_TAGS.has(node.tagName)));
+        for (const node of nodes) {
+          const block = node.nodeType === 1 && BLOCKS.has(node.tagName);
+          const previousBlock = previous && previous.nodeType === 1 && BLOCKS.has(previous.tagName);
+          if (previous && (block || previousBlock) && node.nodeName !== "BR" && previous.nodeName !== "BR") runs.push({text:"\n",...inherited});
+          if (node.nodeType === 3) runs.push({text:node.nodeValue.replace(/\r\n?/g,"\n").replace(/\u00a0/g," "),...inherited});
+          else if (node.nodeType === 1) {
+            const style = styledNode(node, inherited);
+            if (node.tagName === "BR") runs.push({text:"\n",...style});
+            else if (!(block && emptyLine(node))) runs.push(...children(node,style));
+          }
+          previous = node;
+        }
+        return runs;
+      }
+      return children(root, root.nodeType === 1 ? styledNode(root,base) : base);
+    }
+    function runHtml(run) {
+      const style = "font-family: 'Courier New', Courier, monospace; font-size: " + run.size + "pt; font-weight: " + (run.bold ? "700" : "400") + "; font-style: " + (run.italic ? "italic" : "normal") + "; text-decoration: " + (run.underline ? "underline" : "none") + "; color: #000000; white-space: pre-wrap;";
+      const text = escapeHtml(run.text).replace(/\n/g,"<br>");
+      return run.href ? '<a href="'+escapeHtml(run.href)+'" style="'+style+'">'+text+'</a>' : '<span style="'+style+'">'+text+'</span>';
+    }
+    function runsHtml(runs) { return runs.map(runHtml).join(""); }
+    function runsPlain(runs) { return runs.map(run=>run.text).join(""); }
+    function parsedRuns(html, base = defaultStyle()) {
+      const template = document.createElement("template"); template.innerHTML = html;
+      const walker=document.createTreeWalker(template.content,NodeFilter.SHOW_TEXT), whitespace=[];
+      while(walker.nextNode()) {
+        const node=walker.currentNode;
+        if(!/^[\t\r\n ]*$/.test(node.nodeValue) || !/[\r\n]/.test(node.nodeValue))continue;
+        let parent=node.parentElement, preformatted=false;
+        while(parent){if(parent.tagName==="PRE" || /pre|break-spaces/.test(parent.style.whiteSpace)){preformatted=true;break;}parent=parent.parentElement;}
+        const before=node.previousSibling, after=node.nextSibling;
+        const beforeBlock=before && before.nodeType===1 && BLOCKS.has(before.tagName);
+        const afterBlock=after && after.nodeType===1 && BLOCKS.has(after.tagName);
+        if(!preformatted && (beforeBlock || afterBlock) && (!before || beforeBlock) && (!after || afterBlock))whitespace.push(node);
+      }
+      whitespace.forEach(node=>node.remove());
+      return collectRuns(template.content,base);
+    }
+    function signatureRuns() {
+      return [
+        {text:"studio PAARSHAV SHAH\n",...defaultStyle(15),bold:true},
+        {text:"www.paarshavshah.com",...defaultStyle(15),bold:true,underline:true,href:SIGNATURE_URL},
+        {text:"\n\nresearch • experiment • design • fabricate\nNew York City\n\n\n",...defaultStyle(10)},
+        {text:"* Confidentiality Notice: This email and any attachments may contain confidential or privileged information intended solely for the recipient.",...defaultStyle(7),bold:true}
+      ];
+    }
+    function clipboardPayload(runs) {
+      return {plain:runsPlain(runs),html:'<div style="font-family: \'Courier New\', Courier, monospace; font-size: 12pt; line-height: normal; white-space: pre-wrap; margin: 0;">'+runsHtml(runs)+'</div>'};
+    }
+    (() => {
+      const editor = document.getElementById("email"), paper = document.getElementById("message"), signature = document.getElementById("signature");
+      const copy = document.getElementById("copy"), clear = document.getElementById("clear"), undo = document.getElementById("undo");
+      const copyIcon = document.getElementById("copy-icon"), copiedIcon = document.getElementById("copied-icon");
+      const status = document.getElementById("copy-status"), error = document.getElementById("copy-error");
+      const sizes = Array.from(document.querySelectorAll(".size-button")), formats = Array.from(document.querySelectorAll("[data-command]"));
+      const linkButton = document.getElementById("link"), dialog = document.getElementById("link-dialog"), urlInput = document.getElementById("link-url"), linkError = document.getElementById("link-error");
+      const oldKey = "paarshav.email-pad.draft.v1", storageKey = "paarshav.email-pad.rich-draft.v2";
+      const modifier = /Mac|iPhone|iPad/.test(navigator.platform) ? "Cmd" : "Ctrl";
+      let bodySize = 12, savedRange = null, linkRange = null, existingLink = null, clearedDraft = null, copying = false, revision = 0, manualFullCopy = false;
+      signature.innerHTML = '<div style="font-family: \'Courier New\', Courier, monospace; font-size: 10pt; line-height: 1.4; white-space: pre-wrap;">'+runsHtml(signatureRuns())+'</div>';
+      function bodyRuns() { return collectRuns(editor,defaultStyle(bodySize)); }
+      function hasBody() { return runsPlain(bodyRuns()).trim().length > 0; }
+      function fullPayload() {
+        const runs = bodyRuns();
+        return clipboardPayload(hasBody() ? [...runs,{text:"\n\n",...defaultStyle(bodySize)},...signatureRuns()] : signatureRuns());
+      }
+      function rangeInside(range, element = editor) { return !!range && element.contains(range.startContainer) && element.contains(range.endContainer); }
+      function currentRange() { const selection = window.getSelection(); return selection && selection.rangeCount ? selection.getRangeAt(0) : null; }
+      function elementStyle(node) {
+        let el = node.nodeType === 1 ? node : node.parentElement, chain = [];
+        while (el && el !== paper.parentElement) { chain.unshift(el); el = el.parentElement; }
+        return chain.reduce((base,item)=>styledNode(item,base),defaultStyle(bodySize));
+      }
+      function fragmentRuns(range) {
+        const ancestor = range.commonAncestorContainer;
+        return collectRuns(range.cloneContents(),elementStyle(ancestor.nodeType === 3 ? ancestor.parentElement : ancestor));
+      }
+      function placeRange(range) { const selection=window.getSelection(); selection.removeAllRanges(); selection.addRange(range); savedRange=range.cloneRange(); }
+      function restoreRange(range = savedRange) {
+        editor.focus();
+        if (!rangeInside(range)) { range=document.createRange(); range.selectNodeContents(editor); range.collapse(false); }
+        placeRange(range.cloneRange()); return currentRange();
+      }
+      function updateButtons() {
+        const empty = !hasBody(), canUndo = empty && clearedDraft !== null;
+        copy.disabled = copying; clear.disabled = empty; clear.hidden = canUndo; undo.hidden = !canUndo;
+      }
+      function resetCopy() {
+        revision++; manualFullCopy=false; copyIcon.toggleAttribute("hidden",false); copiedIcon.toggleAttribute("hidden",true);
+        copy.title="Copy email and signature"; status.textContent=""; error.textContent=""; error.hidden=true;
+      }
+      function saveDraft() {
+        try { localStorage.setItem(storageKey,JSON.stringify({html:runsHtml(bodyRuns())})); localStorage.removeItem(oldKey); } catch {}
+        updateButtons();
+      }
+      function changed() { clearedDraft=null; resetCopy(); saveDraft(); updateToolbar(); }
+      function showCopied(selection=false) { copyIcon.toggleAttribute("hidden",true); copiedIcon.toggleAttribute("hidden",false); copy.title="Copied"; error.hidden=true; status.textContent=selection?"Selection copied.":"Email and signature copied."; }
+      function showError(text) { status.textContent=""; error.textContent=text; error.hidden=false; }
+      function updateToolbar() {
+        const range=currentRange(), inBody=rangeInside(range), style=inBody?elementStyle(range.startContainer):defaultStyle(bodySize);
+        sizes.forEach(button=>button.setAttribute("aria-pressed",String(Number(button.dataset.size)===style.size)));
+        formats.forEach(button=>button.setAttribute("aria-pressed",String(inBody && document.queryCommandState(button.dataset.command))));
+        const node=inBody?(range.startContainer.nodeType===1?range.startContainer:range.startContainer.parentElement):null;
+        linkButton.setAttribute("aria-pressed",String(!!node?.closest("a")));
+      }
+      document.addEventListener("selectionchange",()=>{
+        if (dialog.open) return;
+        const range=currentRange();
+        if (rangeInside(range)) savedRange=range.cloneRange();
+        else if (range && !range.collapsed && !rangeInside(range)) savedRange=null;
+        updateToolbar();
+      });
+      document.querySelectorAll(".tools button").forEach(button=>button.addEventListener("mousedown",event=>{ if(event.button===0) event.preventDefault(); }));
+      function insertRuns(runs, selectInserted=false) {
+        const range=restoreRange(), start=range.cloneRange(); start.collapse(true);
+        const html=runsHtml(runs);
+        const ok=document.execCommand("insertHTML",false,html);
+        if (!ok) {
+          range.deleteContents(); const template=document.createElement("template"); template.innerHTML=html;
+          const last=template.content.lastChild; range.insertNode(template.content); if(last){range.setStartAfter(last);range.collapse(true);placeRange(range);}
+        }
+        const end=currentRange();
+        if(selectInserted && end){try{start.setEnd(end.endContainer,end.endOffset);placeRange(start);}catch{}}
+        const latest=currentRange(); if(rangeInside(latest)) savedRange=latest.cloneRange();
+        changed();
+      }
+      function format(command) {
+        restoreRange(); document.execCommand("styleWithCSS",false,true); document.execCommand(command,false,null);
+        const range=currentRange(); if(rangeInside(range)) savedRange=range.cloneRange(); changed();
+      }
+      formats.forEach(button=>button.addEventListener("click",()=>format(button.dataset.command)));
+      sizes.forEach(button=>button.addEventListener("click",()=>{
+        const size=Number(button.dataset.size), range=restoreRange();
+        if(range && !range.collapsed){insertRuns(fragmentRuns(range).map(run=>({...run,size})),true);}
+        else {
+          bodySize=size;editor.style.fontSize=size+"pt";
+          editor.querySelectorAll("[style],font[size]").forEach(node=>{
+            if(node.style.fontSize || node.hasAttribute("size")){node.style.fontSize=size+"pt";node.removeAttribute("size");}
+          });
+          resetCopy();saveDraft();updateToolbar();
+        }
+      }));
+      function closeLink() { dialog.close(); restoreRange(linkRange); linkRange=null; existingLink=null; }
+      function openLink() {
+        const range=restoreRange(); linkRange=range.cloneRange();
+        const el=range.startContainer.nodeType===1?range.startContainer:range.startContainer.parentElement;
+        existingLink=el.closest("a"); if(existingLink && !editor.contains(existingLink)) existingLink=null;
+        if(existingLink && range.collapsed){linkRange=document.createRange();linkRange.selectNodeContents(existingLink);}
+        urlInput.value=existingLink?existingLink.getAttribute("href"):"";
+        document.getElementById("remove-link").hidden=!existingLink;
+        linkError.hidden=true; dialog.showModal(); urlInput.focus(); urlInput.select();
+      }
+      linkButton.addEventListener("click",openLink);
+      document.getElementById("cancel-link").addEventListener("click",closeLink);
+      dialog.addEventListener("cancel",event=>{event.preventDefault();closeLink();});
+      document.getElementById("link-form").addEventListener("submit",event=>{
+        event.preventDefault();const href=safeLink(urlInput.value,true);
+        if(!href){linkError.textContent="Enter a website address or mailto: link.";linkError.hidden=false;return;}
+        const range=linkRange.cloneRange(), runs=range.collapsed?[{text:href,...elementStyle(range.startContainer)}]:fragmentRuns(range);
+        dialog.close();restoreRange(range);
+        if(existingLink){document.execCommand("createLink",false,href);changed();}
+        else insertRuns(runs.map(run=>({...run,href,underline:true})),!range.collapsed);
+        linkRange=null;existingLink=null;
+      });
+      document.getElementById("remove-link").addEventListener("click",()=>{
+        const range=linkRange.cloneRange();dialog.close();restoreRange(range);document.execCommand("unlink",false,null);changed();linkRange=null;existingLink=null;
+      });
+      editor.addEventListener("input",changed);
+      editor.addEventListener("paste",event=>{
+        event.preventDefault();const range=currentRange();if(rangeInside(range))savedRange=range.cloneRange();
+        const base=rangeInside(range)?elementStyle(range.startContainer):defaultStyle(bodySize);
+        const html=event.clipboardData.getData("text/html"), text=event.clipboardData.getData("text/plain").replace(/\r\n?/g,"\n");
+        insertRuns(html?parsedRuns(html,base):[{text,...base}]);
+      });
+      editor.addEventListener("drop",event=>event.preventDefault());
+      editor.addEventListener("keydown",event=>{
+        if(!(event.ctrlKey||event.metaKey))return;
+        const key=event.key.toLowerCase();
+        if(key==="enter"){event.preventDefault();copyEmail();}
+        else if(["b","i","u"].includes(key)){event.preventDefault();format({b:"bold",i:"italic",u:"underline"}[key]);}
+        else if(key==="k"){event.preventDefault();openLink();}
+      });
+      function manualCopy() {
+        editor.focus();const range=document.createRange();range.selectNodeContents(paper);placeRange(range);manualFullCopy=true;
+        showError("Press "+modifier+"+C to copy the email and signature.");
+      }
+      async function copyEmail() {
+        if(copying)return; resetCopy();const copiedRevision=revision,payload=fullPayload();
+        if(!navigator.clipboard?.write||typeof ClipboardItem==="undefined"){manualCopy();return;}
+        copying=true;updateButtons();
+        try{await navigator.clipboard.write([new ClipboardItem({"text/html":new Blob([payload.html],{type:"text/html"}),"text/plain":new Blob([payload.plain],{type:"text/plain"})})]);if(revision===copiedRevision)showCopied();}
+        catch{if(revision===copiedRevision)manualCopy();}
+        finally{copying=false;updateButtons();}
+      }
+      copy.addEventListener("click",copyEmail);
+      document.addEventListener("copy",event=>{
+        const range=currentRange();if(!rangeInside(range,paper)||range.collapsed)return;
+        if(!event.clipboardData){showError("Use the copy icon to copy formatting.");return;}
+        const fullRange=document.createRange();fullRange.selectNodeContents(paper);
+        const isWhole=manualFullCopy && range.compareBoundaryPoints(Range.START_TO_START,fullRange)===0 && range.compareBoundaryPoints(Range.END_TO_END,fullRange)===0;
+        const payload=isWhole?fullPayload():clipboardPayload(fragmentRuns(range));
+        try{event.clipboardData.setData("text/html",payload.html);event.clipboardData.setData("text/plain",payload.plain);event.preventDefault();showCopied(!isWhole);manualFullCopy=false;}
+        catch{event.preventDefault();showError("Use the copy icon to copy formatting.");}
+      });
+      clear.addEventListener("click",()=>{clearedDraft={html:runsHtml(bodyRuns()),size:bodySize};editor.innerHTML="";savedRange=null;resetCopy();saveDraft();restoreRange();updateToolbar();});
+      undo.addEventListener("click",()=>{if(!clearedDraft)return;editor.innerHTML=runsHtml(parsedRuns(clearedDraft.html));bodySize=clearedDraft.size;editor.style.fontSize=bodySize+"pt";clearedDraft=null;savedRange=null;resetCopy();saveDraft();restoreRange();updateToolbar();});
+      try{
+        const rich=localStorage.getItem(storageKey);
+        if(rich!==null){const data=JSON.parse(rich);editor.innerHTML=runsHtml(parsedRuns(typeof data.html==="string"?data.html:""));}
+        else{const previous=localStorage.getItem(oldKey);if(previous!==null){editor.innerHTML=runsHtml([{text:previous.replace(/\r\n?/g,"\n"),...defaultStyle()}]);saveDraft();}}
+      }catch{}
+      updateButtons();
+    })();
+  </script>
+</body>
+</html>
